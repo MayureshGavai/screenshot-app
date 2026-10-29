@@ -39,7 +39,7 @@ const App = () => {
     try {
       const availableSources = await window.electronAPI.getScreenSources();
       const filteredSources = availableSources.filter(
-        (source) => source.name.toLowerCase() !== "screenshot-app",
+        (source) => source.name.toLowerCase() !== "snapmark",
       );
 
       setSources(filteredSources);
@@ -213,7 +213,7 @@ const App = () => {
 
   return (
     <main className="p-6">
-      <h1 className="text-center text-2xl font-bold">Screenshot app</h1>
+      <h1 className="text-center text-2xl font-bold">Snapmark</h1>
       <p className="mt-1">Capture entire screen or an individual window</p>
       {/* <section className="mt-5"> */}
       <button
