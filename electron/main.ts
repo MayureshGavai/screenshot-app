@@ -5,7 +5,9 @@ import {
   dialog,
   globalShortcut,
   ipcMain,
+  Menu,
   screen,
+  Tray,
 } from "electron";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -23,6 +25,8 @@ let mainWindow: BrowserWindow | null = null;
 let toolbarWindow: BrowserWindow | null = null;
 let isCaptureStarting = false;
 let captureSnapshot: string | null = null;
+let tray: Tray | null = null;
+let isQuitting = false;
 
 // Menu.setApplicationMenu(null);
 
@@ -78,6 +82,13 @@ const createWindow = async (): Promise<void> => {
   });
 
   mainWindow = window;
+
+  window.on("close", (event) => {
+    if (!isQuitting) {
+      event.preventDefault();
+      window.hide();
+    }
+  });
 
   window.on("closed", () => {
     if (mainWindow === window) {
@@ -288,6 +299,66 @@ const validatePngDataUrl = (dataUrl: unknown): Buffer => {
   return imageBuffer;
 };
 
+const createTray = (): void => {
+  if (tray) return;
+
+  const iconPath = path.join(__dirname, "..", "build", "icon.ico");
+
+  tray = new Tray(iconPath);
+
+  tray.setToolTip("Snapmark");
+
+  const contextMenu = Menu.buildFromTemplate([
+    {
+      label: "Open Snapmark",
+      click: () => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          if (mainWindow.isMinimized()) {
+            mainWindow.restore();
+          }
+
+          mainWindow.show();
+          mainWindow.focus();
+        } else {
+          void createWindow();
+        }
+      },
+    },
+    {
+      label: "Capture Screenshot",
+      accelerator: "Ctrl+Shift+S",
+      click: () => {
+        void startCaptureSession();
+      },
+    },
+    {
+      type: "separator",
+    },
+    {
+      label: "Quit Snapmark",
+      click: () => {
+        isQuitting = true;
+        app.quit();
+      },
+    },
+  ]);
+
+  tray.setContextMenu(contextMenu);
+
+  tray.on("click", () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      if (mainWindow.isMinimized()) {
+        mainWindow.restore();
+      }
+
+      mainWindow.show();
+      mainWindow.focus();
+    } else {
+      void createWindow();
+    }
+  });
+};
+
 ipcMain.handle("get-platform", (event) => {
   assertTrustedIpcSender(event);
   return platform;
@@ -445,33 +516,43 @@ ipcMain.handle("start-new-capture", async (event) => {
   return { success };
 });
 
-app.whenReady().then(async () => {
-  app.setAppUserModelId(APP_ID);
-  await createWindow();
+app
+  .whenReady()
+  .then(async () => {
+    app.setAppUserModelId(APP_ID);
+    await createWindow();
 
-  const registered = globalShortcut.register("CommandOrControl+Shift+S", () => {
-    void startCaptureSession();
-  });
+    createTray();
 
-  if (!registered) {
-    console.error(
-      "Could not register Ctrl+Shift+S. The shortcut may already be in use.",
+    const registered = globalShortcut.register(
+      "CommandOrControl+Shift+S",
+      () => {
+        void startCaptureSession();
+      },
     );
-  }
 
-  app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
-      void createWindow();
+    if (!registered) {
+      console.error(
+        "Could not register Ctrl+Shift+S. The shortcut may already be in use.",
+      );
     }
-  });
 
-  app.on("will-quit", () => {
-    globalShortcut.unregisterAll();
+    app.on("activate", () => {
+      if (BrowserWindow.getAllWindows().length === 0) {
+        void createWindow();
+      }
+    });
+
+    app.on("will-quit", () => {
+      globalShortcut.unregisterAll();
+    });
+  })
+  .catch((error: unknown) => {
+    console.error("Application startup failed:", error);
   });
-});
 
 app.on("window-all-closed", () => {
-  if (process.platform !== "darwin") {
-    app.quit();
-  }
+  // if (process.platform !== "darwin") {
+  //   app.quit();
+  // }
 });
