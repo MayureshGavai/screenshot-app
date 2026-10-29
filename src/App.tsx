@@ -24,6 +24,16 @@ const App = () => {
     });
   }, [isCaptureToolbar]);
 
+  useEffect(() => {
+    if (isCaptureToolbar) {
+      return;
+    }
+
+    return window.electronAPI.onResetToLanding(() => {
+      setScreenshot(null);
+    });
+  }, [isCaptureToolbar]);
+
   const handleNewCapture = async () => {
     try {
       await window.electronAPI.startNewCapture();

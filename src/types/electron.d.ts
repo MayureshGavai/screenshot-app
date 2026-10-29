@@ -24,6 +24,7 @@ declare global {
       }>;
       onScreenshotReady: (callback: (dataUrl: string) => void) => () => void;
       startNewCapture: () => Promise<{ success: boolean }>;
+      onResetToLanding: (callback: () => void) => () => void;
     };
   }
 }

@@ -299,6 +299,23 @@ const validatePngDataUrl = (dataUrl: unknown): Buffer => {
   return imageBuffer;
 };
 
+const openMainWindow = (): void => {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    void createWindow();
+    return;
+  }
+
+  // Clear the previous screenshot/editor session.
+  mainWindow.webContents.send("reset-to-landing");
+
+  if (mainWindow.isMinimized()) {
+    mainWindow.restore();
+  }
+
+  mainWindow.show();
+  mainWindow.focus();
+};
+
 const createTray = (): void => {
   if (tray) return;
 
@@ -311,18 +328,7 @@ const createTray = (): void => {
   const contextMenu = Menu.buildFromTemplate([
     {
       label: "Open Snapmark",
-      click: () => {
-        if (mainWindow && !mainWindow.isDestroyed()) {
-          if (mainWindow.isMinimized()) {
-            mainWindow.restore();
-          }
-
-          mainWindow.show();
-          mainWindow.focus();
-        } else {
-          void createWindow();
-        }
-      },
+      click: openMainWindow,
     },
     {
       label: "Capture Screenshot",
@@ -345,18 +351,7 @@ const createTray = (): void => {
 
   tray.setContextMenu(contextMenu);
 
-  tray.on("click", () => {
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      if (mainWindow.isMinimized()) {
-        mainWindow.restore();
-      }
-
-      mainWindow.show();
-      mainWindow.focus();
-    } else {
-      void createWindow();
-    }
-  });
+  tray.on("click", openMainWindow);
 };
 
 ipcMain.handle("get-platform", (event) => {

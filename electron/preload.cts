@@ -23,4 +23,15 @@ contextBridge.exposeInMainWorld("electronAPI", {
       ipcRenderer.removeListener("screenshot-ready", listner);
     };
   },
+  onResetToLanding: (callback: () => void) => {
+    const listener = () => {
+      callback();
+    };
+
+    ipcRenderer.on("reset-to-landing", listener);
+
+    return () => {
+      ipcRenderer.removeListener("reset-to-landing", listener);
+    };
+  },
 });
