@@ -1,9 +1,9 @@
-import React, { useEffect, useState } from "react";
-import { captureScreen } from "./services/ScreenshotService";
+import { useEffect, useState } from "react";
 import RegionSelector from "./components/RegionSelector";
 import ScreenshotEditor, {
   type RectangleAnnotation,
 } from "./components/ScreenshotEditor";
+import { captureScreen } from "./services/screenshotService";
 
 type ScreenSource = {
   id: string;
@@ -25,24 +25,23 @@ const App = () => {
     null,
   );
   const [isEditMode, setIsEditMode] = useState(false);
-  const [annotations, setAnnotations] = useState<RectangleAnnotation[]>([]);
+  const [, setAnnotations] = useState<RectangleAnnotation[]>([]);
 
   const loadSources = async (isRefresh = false) => {
-    setError(null);
-
     if (isRefresh) {
+      setError(null);
       setIsRefreshingSources(true);
-    } else {
-      setIsLoadingSources(true);
     }
 
     try {
       const availableSources = await window.electronAPI.getScreenSources();
+
       const filteredSources = availableSources.filter(
         (source) => source.name.toLowerCase() !== "snapmark",
       );
 
       setSources(filteredSources);
+
       setSelectedSourceId((currentId) => {
         if (filteredSources.some((source) => source.id === currentId)) {
           return currentId;
@@ -67,7 +66,51 @@ const App = () => {
   };
 
   useEffect(() => {
-    void loadSources();
+    let isMounted = true;
+
+    const fetchSources = async () => {
+      try {
+        const availableSources = await window.electronAPI.getScreenSources();
+
+        if (!isMounted) return;
+
+        const filteredSources = availableSources.filter(
+          (source) => source.name.toLowerCase() !== "snapmark",
+        );
+
+        setSources(filteredSources);
+
+        setSelectedSourceId((currentId) => {
+          if (filteredSources.some((source) => source.id === currentId)) {
+            return currentId;
+          }
+
+          const defaultScreen = filteredSources.find((source) =>
+            source.name.toLowerCase().includes("entire screen"),
+          );
+
+          return defaultScreen?.id ?? filteredSources[0]?.id ?? "";
+        });
+      } catch (err) {
+        if (!isMounted) return;
+
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Failed to load available screens and windows",
+        );
+      } finally {
+        if (isMounted) {
+          setIsLoadingSources(false);
+        }
+      }
+    };
+
+    void fetchSources();
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   const handleCapture = async () => {

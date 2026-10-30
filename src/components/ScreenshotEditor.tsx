@@ -100,7 +100,11 @@ const ScreenshotEditor = ({
   const [textInput, setTextInput] = useState("");
   const [selectedColor, setSelectedColor] = useState("#ef4444");
   const [selectedFontSize, setSelectedFontSize] = useState(18);
-  const [isEditingText, setIsEditingText] = useState(false);
+  const [, setIsEditingText] = useState(false);
+  const [imageSize, setImageSize] = useState({
+    width: 1,
+    height: 1,
+  });
 
   const getPoint = (event: PointerEvent<HTMLDivElement>): Point | null => {
     const element = imageRef.current;
@@ -332,16 +336,23 @@ const ScreenshotEditor = ({
     setDraft(null);
   };
 
-  const saveHistory = (currentAnnotations: RectangleAnnotation[]) => {
-    setRedoStack((current) => [...current, currentAnnotations]);
-  };
-
   const commitAnnotations = (nextAnnotations: RectangleAnnotation[]) => {
     setUndoStack((current) => [...current, annotations]);
     setRedoStack([]);
     setAnnotations(nextAnnotations);
     onAnnotationsChange(nextAnnotations);
     setDraft(null);
+  };
+
+  const updateImageSize = () => {
+    const imageElement = imageRef.current;
+
+    if (!imageElement) return;
+
+    setImageSize({
+      width: imageElement.clientWidth || 1,
+      height: imageElement.clientHeight || 1,
+    });
   };
 
   const handleUpdateSelectedText = () => {
@@ -769,12 +780,13 @@ const ScreenshotEditor = ({
           src={image}
           alt="screenshot being edited"
           draggable="false"
+          onLoad={updateImageSize}
           className="block h-auto max-h-[65vh] max-w-full object-contain"
         />
 
         <svg
           className="absolute inset-0 h-full w-full overflow-visible pointer-events-auto"
-          viewBox={`0 0 ${imageRef.current?.clientWidth || 1} ${imageRef.current?.clientHeight || 1}`}
+          viewBox={`0 0 ${imageSize.width} ${imageSize.height}`}
           preserveAspectRatio="none"
           onClick={() => console.log("clicked>>>")}
         >

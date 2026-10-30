@@ -107,13 +107,15 @@ ipcMain.handle("get-screen-sources", async (event) => {
 });
 
 ipcMain.handle("get-desktop-source-id", async (event) => {
+  assertTrustedIpcSender(event);
+
   const sources = await desktopCapturer.getSources({
     types: ["screen"],
   });
 
-  const primaryScreenSource = sources.find(
-    (source) => /^entire screen$/i.test(source.name.trim()) ?? sources[0],
-  );
+  const primaryScreenSource =
+    sources.find((source) => /^entire screen$/i.test(source.name.trim())) ??
+    sources[0];
 
   if (!primaryScreenSource) {
     throw new Error("No screen source was found");
