@@ -1,4 +1,4 @@
-import React, { useRef, useState, type PointerEvent } from "react";
+import { useRef, useState, type PointerEvent } from "react";
 import { ANNOTATION_COLORS } from "../constants/colors";
 
 type ImageDimensions = {
