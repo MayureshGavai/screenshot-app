@@ -12,12 +12,19 @@ declare global {
           thumbnail: string;
         }[]
       >;
-      getDesktopSourceId: () => Promise<string>;
       saveScreenshot: (
         dataUrl: string,
       ) => Promise<{ canceled: true } | { canceled: false; filePath: string }>;
       hideWindow: () => Promise<void>;
       showWindow: () => Promise<void>;
+      closeCaptureToolbar: () => Promise<void>;
+      getCaptureSnapshot: () => Promise<string>;
+      openScreenshotEditor: (dataUrl: string) => Promise<{
+        success: boolean;
+      }>;
+      onScreenshotReady: (callback: (dataUrl: string) => void) => () => void;
+      startNewCapture: () => Promise<{ success: boolean }>;
+      onResetToLanding: (callback: () => void) => () => void;
     };
   }
 }
