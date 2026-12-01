@@ -10,8 +10,6 @@ const LandingHeader = () => {
 
         <span>Snapmark</span>
       </div>
-
-      <div className="header-caption">Your desktop capture workspace</div>
     </header>
   );
 };
